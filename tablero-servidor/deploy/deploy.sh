@@ -28,6 +28,9 @@ set -a
 . ./.env
 set +a
 IMG_BASE="${IMG_BASE:-ghcr.io/anenosga/tablero-servidor}"   # se puede fijar en .env
+# compose.yaml exige TABLERO_IMAGEN en todos los comandos (también exec y logs); compose() la sustituye al desplegar.
+TABLERO_IMAGEN="$(cat actual.digest 2>/dev/null || echo "${IMG_BASE}:sin-desplegar")"
+export TABLERO_IMAGEN
 
 mkdir -p respaldos
 compose() { TABLERO_IMAGEN="$1" docker compose -f compose.yaml "${@:2}"; }
