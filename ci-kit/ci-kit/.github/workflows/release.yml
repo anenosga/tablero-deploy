@@ -1,0 +1,61 @@
+# Publica la imagen de tablero-servidor en GHCR cuando un mantenedor crea un tag tablero-vX.Y.Z.
+# NO despliega: deja el digest en el resumen y el despliegue se hace con deploy.sh (por VPN).
+# Crear el tag es la «aprobación» (un ruleset restringe quién puede crear tags tablero-v*).
+name: release-tablero
+
+on:
+  push:
+    tags: ["tablero-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-tablero
+  cancel-in-progress: false
+
+env:
+  IMAGEN: ghcr.io/${{ github.repository_owner }}/tablero-servidor
+
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: El tag sale de main
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "El tag no está en main"; exit 1; }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: tablero-servidor
+          push: true
+          tags: ${{ env.IMAGEN }}:${{ github.ref_name }}
+      - name: Resumen con el comando de despliegue
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          {
+            echo "## Imagen publicada"
+            echo
+            echo "- Tag: \`${TAG}\`"
+            echo "- Digest: \`${DIGEST}\`"
+            echo
+            echo "Para desplegar (por VPN, en el servidor):"
+            echo
+            echo '```'
+            echo "cd ~/apps/tablero && ./deploy.sh desplegar ${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

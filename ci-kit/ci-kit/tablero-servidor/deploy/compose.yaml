@@ -1,0 +1,48 @@
+# Compose de PRODUCCIÓN: usa la imagen publicada (por digest), no construye.
+# El digest lo pone deploy.sh en TABLERO_IMAGEN. Los secretos están en .env (permisos 600), fuera del repositorio.
+services:
+  tablero:
+    image: ${TABLERO_IMAGEN:?falta TABLERO_IMAGEN: use ./deploy.sh}
+    container_name: tablero
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AUTH_MODE: header          # nunca "dev" en el servidor
+      DATA_DIR: /data/archivos
+    volumes:
+      - archivos:/data/archivos
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [web, interna]     # sin "ports": solo el proxy llega a la app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  db:
+    image: postgres:16
+    container_name: tablero-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  pgdata:
+  archivos:
+
+networks:
+  web:
+    external: true
+  interna:
