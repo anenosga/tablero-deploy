@@ -61,9 +61,9 @@ respaldar() {
   # rotación: se conservan los últimos $RETENCION de cada tipo
   # nombres generados por este script, sin caracteres raros:
   # shellcheck disable=SC2012
-  ls -1t respaldos/db-*.dump 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --
+  { ls -1t respaldos/db-*.dump 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --; } || true
   # shellcheck disable=SC2012
-  ls -1t respaldos/archivos-*.tgz 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --
+  { ls -1t respaldos/archivos-*.tgz 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --; } || true
   echo "Respaldo listo: respaldos/db-${base}-${sello}.dump"
 }
 
