@@ -3,7 +3,7 @@
 # Genere el hash con:  docker exec proxy caddy hash-password
 	handle_path /tablero/* {
 		basicauth {
-			enrique  HASH_BCRYPT_AQUI
+			USUARIO  HASH_BCRYPT_AQUI
 		}
 		reverse_proxy tablero:8000 {
 			# Sobrescribe cualquier cabecera que mande el cliente: el usuario sale de basicauth.

@@ -1,0 +1,5 @@
+# Quien aprueba cambios en lo que decide qué se ejecuta o qué se publica.
+# Cuando el repo pase a una organización, cambie @anenosga por un equipo (por ejemplo @Agneex/mantenedores).
+/.github/              @anenosga
+/.gitleaks.toml        @anenosga
+/tablero-servidor/     @anenosga

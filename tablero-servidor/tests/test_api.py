@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 c = TestClient(app)
-ENR = {"X-Forwarded-User": "enrique@agneex.com"}
-OTRO = {"X-Forwarded-User": "otra@agneex.com"}
+ENR = {"X-Forwarded-User": "usuario@ejemplo.test"}
+OTRO = {"X-Forwarded-User": "otra@ejemplo.test"}
 HTML = "<html><body><script>var x=1</script></body></html>"
 
 

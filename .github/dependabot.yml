@@ -4,9 +4,6 @@ updates:
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: pip
-    directory: /plugins/agneex-programa-ia
-    schedule: { interval: weekly }
-  - package-ecosystem: pip
     directory: /tablero-servidor
     schedule: { interval: weekly }
   - package-ecosystem: docker

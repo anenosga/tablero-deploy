@@ -1,7 +1,0 @@
-# Quien aprueba cambios en lo que decide qué se ejecuta o qué se publica.
-# Cambie @anenosga por el equipo de la organización (por ejemplo @Agneex/mantenedores).
-/.github/                       @anenosga
-/.gitleaks.toml                 @anenosga
-/plugins/agneex-programa-ia/hooks/    @anenosga
-/plugins/agneex-programa-ia/.claude-plugin/ @anenosga
-/tablero-servidor/              @anenosga

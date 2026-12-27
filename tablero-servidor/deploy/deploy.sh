@@ -11,7 +11,6 @@
 set -euo pipefail
 
 DIR="${TABLERO_DIR:-$HOME/apps/tablero}"
-IMG_BASE="${IMG_BASE:-ghcr.io/agneex/tablero-servidor}"
 RETENCION="${RETENCION:-14}"
 ESPERA="${ESPERA:-3}"   # segundos entre comprobaciones de salud
 cd "$DIR"
@@ -28,6 +27,7 @@ set -a
 # shellcheck disable=SC1091
 . ./.env
 set +a
+IMG_BASE="${IMG_BASE:-ghcr.io/anenosga/tablero-servidor}"   # se puede fijar en .env
 
 mkdir -p respaldos
 compose() { TABLERO_IMAGEN="$1" docker compose -f compose.yaml "${@:2}"; }
