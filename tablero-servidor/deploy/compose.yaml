@@ -2,7 +2,7 @@
 # El digest lo pone deploy.sh en TABLERO_IMAGEN. Los secretos están en .env (permisos 600), fuera del repositorio.
 services:
   tablero:
-    image: ${TABLERO_IMAGEN:?falta TABLERO_IMAGEN: use ./deploy.sh}
+    image: "${TABLERO_IMAGEN:?falta TABLERO_IMAGEN: use ./deploy.sh}"
     container_name: tablero
     restart: unless-stopped
     env_file: .env

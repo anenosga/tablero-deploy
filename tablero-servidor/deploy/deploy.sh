@@ -28,6 +28,9 @@ set -a
 . ./.env
 set +a
 IMG_BASE="${IMG_BASE:-ghcr.io/anenosga/tablero-servidor}"   # se puede fijar en .env
+# compose.yaml exige TABLERO_IMAGEN en todos los comandos (también exec y logs); compose() la sustituye al desplegar.
+TABLERO_IMAGEN="$(cat actual.digest 2>/dev/null || echo "${IMG_BASE}:sin-desplegar")"
+export TABLERO_IMAGEN
 
 mkdir -p respaldos
 compose() { TABLERO_IMAGEN="$1" docker compose -f compose.yaml "${@:2}"; }
@@ -58,9 +61,9 @@ respaldar() {
   # rotación: se conservan los últimos $RETENCION de cada tipo
   # nombres generados por este script, sin caracteres raros:
   # shellcheck disable=SC2012
-  ls -1t respaldos/db-*.dump 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --
+  { ls -1t respaldos/db-*.dump 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --; } || true
   # shellcheck disable=SC2012
-  ls -1t respaldos/archivos-*.tgz 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --
+  { ls -1t respaldos/archivos-*.tgz 2>/dev/null | tail -n +"$((RETENCION + 1))" | xargs -r rm --; } || true
   echo "Respaldo listo: respaldos/db-${base}-${sello}.dump"
 }
 
