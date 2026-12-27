@@ -1,0 +1,26 @@
+# Reglas de secretos y datos personales (Ley 1581). Segunda barrera tras el hook guardia_datos.py,
+# que un consultor puede saltarse con --no-verify.
+title = "agneex-kit"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "co-nit"
+description = "NIT colombiano con dígito de verificación"
+regex = '''(?i)\bnit\b[\s:.#-]*\d{3}\.?\d{3}\.?\d{3}[-\s]?\d\b'''
+keywords = ["nit"]
+
+[[rules]]
+id = "co-cedula"
+description = "Cédula de ciudadanía con contexto"
+regex = '''(?i)\b(?:c\.?c\.?|c[eé]dula(?: de ciudadan[ií]a)?)\b[\s:.#-]*(?:no\.?|n[uú]mero)?[\s:.#-]*\d{1,3}(?:\.?\d{3}){2,3}\b'''
+keywords = ["cc", "c.c", "cedula", "cédula"]
+
+[allowlist]
+description = "Datos sintéticos de pruebas y marcadores de plantilla"
+paths = [
+  '''tests/fixtures/.*''',
+  '''tests/paquete-minimo/.*''',
+  '''\.gitleaks\.toml''',
+]

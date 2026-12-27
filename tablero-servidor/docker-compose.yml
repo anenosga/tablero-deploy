@@ -1,0 +1,45 @@
+services:
+  tablero:
+    build: .
+    container_name: tablero
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AUTH_MODE: header          # nunca "dev" en el servidor
+      DATA_DIR: /data/archivos
+    volumes:
+      - archivos:/data/archivos
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [web, interna]     # sin "ports": solo el proxy llega a la app
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:16
+    container_name: tablero-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      retries: 5
+
+volumes:
+  pgdata:
+  archivos:
+
+networks:
+  web:
+    external: true      # la red del proxy (ver el kit del servidor)
+  interna:
