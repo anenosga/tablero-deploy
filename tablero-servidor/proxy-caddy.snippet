@@ -8,5 +8,7 @@
 		reverse_proxy tablero:8000 {
 			# Sobrescribe cualquier cabecera que mande el cliente: el usuario sale de basicauth.
 			header_up X-Forwarded-User {http.auth.user.id}
+			# La app prefiere X-Forwarded-Email: sin esta línea, el cliente podría suplantar a otro dueño.
+			header_up -X-Forwarded-Email
 		}
 	}
