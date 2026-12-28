@@ -11,7 +11,9 @@ de esos datos, con las obligaciones que eso trae.
 ## Hay que decidir (dirección + jurídico + infraestructura)
 1. ¿Se acepta ser custodio de estos datos? Si no, el servidor solo puede guardar estado sin datos
    personales y la ficha con nombres y cédulas debe quedar fuera.
-2. Contrato, anexos y acta de salida: hoy dicen «cero custodia». Habría que reescribirlos.
+2. Contrato: el Anexo 2 ya prevé que Agneex trate datos personales como encargado durante el programa, pero dice
+   «Revisión del abogado pendiente». Falta confirmar que este servidor cabe en su cláusula 3.3 (no guardar copias fuera
+   de los archivos del contrato). «Cero custodia» es lo que promete el acta de salida al terminar.
 3. Autorización del titular y política de tratamiento: qué se guarda, para qué, por cuánto tiempo.
 4. Registro de la base de datos (RNBD) si aplica a Agneex.
 
@@ -24,3 +26,5 @@ de esos datos, con las obligaciones que eso trae.
 - Prohibido usar el servidor para clientes reales hasta cerrar los puntos 1 a 3.
 
 Mientras tanto, usar solo el tablero de demostración («Empresa Demo»).
+
+La propuesta para guardar menos datos y borrarlos a tiempo está en `EXPEDIENTE.md`.
