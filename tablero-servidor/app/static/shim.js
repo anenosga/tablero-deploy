@@ -73,6 +73,14 @@
     }
   };
 
+  /* La página enlaza las pruebas como /_blob/<id> (así las sirve claude.ai): aquí se cambia por la dirección propia
+     justo antes de usar el enlace, también con teclado, botón central o menú contextual. */
+  function enlacePropio(ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="/_blob/"]') : null;
+    if (a) a.setAttribute('href', BASE + 'assets/' + encodeURIComponent(a.getAttribute('href').slice(7)));
+  }
+  ['pointerdown', 'mousedown', 'focusin', 'click', 'auxclick'].forEach(function (t) { document.addEventListener(t, enlacePropio, true); });
+
   var downloads = {
     save: function (o) {
       var blob = o.data instanceof Blob ? o.data : new Blob([o.data]);

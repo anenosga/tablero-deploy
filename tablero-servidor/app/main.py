@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import JSON, Column, DateTime, Integer, String, Text, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Session
 
@@ -27,6 +27,7 @@ MAX_PAGINA = 5_000_000     # bytes por página HTML
 MAX_ASSET = 25_000_000     # bytes por archivo adjunto
 PAGINAS = ("tablero", "taller")
 RUTA_OK = re.compile(r"^[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-.]+)*$")
+PDF_OK = re.compile(r"^(documentos|guiones)/[A-Za-z0-9][A-Za-z0-9._\-]*\.pdf$")
 PROG_OK = re.compile(r"^[a-z0-9][a-z0-9\-]{1,62}$")
 SHIM = (Path(__file__).parent / "static" / "shim.js").read_text(encoding="utf-8")
 
@@ -67,6 +68,15 @@ class Archivo(Base):
     tipo = Column(String(100), nullable=False)
     bytes = Column(Integer, nullable=False)
     creado = Column(DateTime(timezone=True), nullable=False)
+
+
+class Publicado(Base):
+    """PDF que acompaña a la página (documentos/… y guiones/…): lo que claude.ai publicaba en `files`."""
+    __tablename__ = "publicados"
+    programa = Column(String(64), primary_key=True)
+    ruta = Column(String(255), primary_key=True)
+    archivo = Column(String(64), nullable=False)
+    actualizado = Column(DateTime(timezone=True), nullable=False)
 
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
@@ -154,7 +164,15 @@ def servir(prog: str, nombre: str, u: str, s: Session):
                                        "Referrer-Policy": "no-referrer"})
 
 
-@app.get("/p/{prog}", response_class=HTMLResponse)
+@app.get("/p/{prog}")
+def con_barra(prog: str):
+    """Sin la barra final, los enlaces relativos de la página (documentos/…) apuntarían a otra parte.
+    La dirección es relativa porque el prefijo (/tablero) solo lo conoce el proxy."""
+    if not PROG_OK.match(prog):
+        raise HTTPException(400, "Nombre de programa no válido (minúsculas, números y guiones)")
+    return RedirectResponse(f"{prog}/")
+
+
 @app.get("/p/{prog}/", response_class=HTMLResponse)
 def ver_tablero(prog: str, u: str = Depends(usuario), s: Session = Depends(sesion)):
     return servir(prog, "tablero", u, s)
@@ -217,12 +235,37 @@ def leer_col(prog: str, col: str, u: str = Depends(usuario), s: Session = Depend
     programa_del_dueno(s, prog, u)
     ruta_valida(col)
     filas = s.scalars(select(Documento).where(
-        Documento.programa == prog, Documento.ruta.like(col + "/%")).order_by(Documento.ruta)).all()
-    docs = [fila_doc(f) for f in filas if "/" not in f.ruta[len(col) + 1:]]
+        Documento.programa == prog,
+        Documento.ruta.startswith(col + "/", autoescape=True)).order_by(Documento.ruta)).all()
+    # SQLite no distingue mayúsculas al comparar: aquí se exige el prefijo exacto
+    docs = [fila_doc(f) for f in filas if f.ruta.startswith(col + "/") and "/" not in f.ruta[len(col) + 1:]]
     return {"docs": docs}
 
 
 # --------------------------------------------------------------- archivos
+def guardar_archivo(s: Session, prog: str, nombre: str, tipo: str | None, contenido: bytes) -> str:
+    aid = uuid.uuid4().hex
+    destino = DATA_DIR / prog
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / aid).write_bytes(contenido)
+    s.add(Archivo(id=aid, programa=prog, nombre=nombre[:255], tipo=(tipo or "application/octet-stream")[:100],
+                  bytes=len(contenido), creado=ahora()))
+    return aid
+
+
+def entregar(f: Archivo) -> FileResponse:
+    """Solo un PDF de verdad se abre en el navegador; lo demás se descarga, para que un archivo subido no corra
+    como página con la sesión de quien lo abre."""
+    ruta = DATA_DIR / f.programa / f.id
+    if not ruta.is_file():
+        raise HTTPException(404, "El archivo no está en el servidor")
+    with ruta.open("rb") as h:
+        pdf = h.read(5) == b"%PDF-"
+    return FileResponse(ruta, media_type="application/pdf" if pdf else "application/octet-stream", filename=f.nombre,
+                        content_disposition_type="inline" if pdf else "attachment",
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
+
+
 @app.post("/api/p/{prog}/assets")
 async def subir(prog: str, archivo: UploadFile, u: str = Depends(usuario),
                 s: Session = Depends(sesion)):
@@ -230,13 +273,7 @@ async def subir(prog: str, archivo: UploadFile, u: str = Depends(usuario),
     contenido = await archivo.read(MAX_ASSET + 1)
     if len(contenido) > MAX_ASSET:
         raise HTTPException(413, "Archivo demasiado grande")
-    aid = uuid.uuid4().hex
-    destino = DATA_DIR / prog
-    destino.mkdir(parents=True, exist_ok=True)
-    (destino / aid).write_bytes(contenido)
-    s.add(Archivo(id=aid, programa=prog, nombre=(archivo.filename or "archivo")[:255],
-                  tipo=(archivo.content_type or "application/octet-stream")[:100],
-                  bytes=len(contenido), creado=ahora()))
+    aid = guardar_archivo(s, prog, archivo.filename or "archivo", archivo.content_type, contenido)
     s.commit()
     return {"id": aid}
 
@@ -247,8 +284,44 @@ def bajar(prog: str, aid: str, u: str = Depends(usuario), s: Session = Depends(s
     f = s.get(Archivo, aid)
     if f is None or f.programa != prog or not re.fullmatch(r"[0-9a-f]{32}", aid):
         raise HTTPException(404, "No existe")
-    return FileResponse(DATA_DIR / prog / aid, media_type="application/octet-stream",
-                        filename=f.nombre, headers={"X-Content-Type-Options": "nosniff"})
+    return entregar(f)
+
+
+@app.put("/api/p/{prog}/publicado/{ruta:path}")
+async def publicar_pdf(prog: str, ruta: str, request: Request,
+                       u: str = Depends(usuario), s: Session = Depends(sesion)):
+    """Sube un PDF con la ruta con que lo enlaza la página (línea PUBLICAR_ARCHIVO del plugin)."""
+    programa_del_dueno(s, prog, u)
+    if not PDF_OK.match(ruta) or len(ruta) > 255:
+        raise HTTPException(400, "La ruta es documentos/<nombre>.pdf o guiones/<nombre>.pdf")
+    contenido = await request.body()
+    if len(contenido) > MAX_ASSET:
+        raise HTTPException(413, "Archivo demasiado grande")
+    if not contenido.startswith(b"%PDF-"):
+        raise HTTPException(400, "El archivo no es un PDF")
+    aid = guardar_archivo(s, prog, ruta.rsplit("/", 1)[-1], "application/pdf", contenido)
+    fila, viejo = s.get(Publicado, (prog, ruta)), None
+    if fila is None:
+        s.add(Publicado(programa=prog, ruta=ruta, archivo=aid, actualizado=ahora()))
+    else:
+        viejo = s.get(Archivo, fila.archivo)
+        fila.archivo, fila.actualizado = aid, ahora()
+        if viejo:
+            s.delete(viejo)
+    s.commit()
+    if viejo:  # el archivo se borra después de confirmar: si algo falla antes, el anterior sigue sirviendo
+        (DATA_DIR / prog / viejo.id).unlink(missing_ok=True)
+    return {"ok": True, "url": f"p/{prog}/{ruta}"}
+
+
+@app.get("/p/{prog}/{carpeta}/{nombre}")
+def ver_pdf(prog: str, carpeta: str, nombre: str, u: str = Depends(usuario), s: Session = Depends(sesion)):
+    programa_del_dueno(s, prog, u)
+    fila = s.get(Publicado, (prog, f"{carpeta}/{nombre}"))
+    f = s.get(Archivo, fila.archivo) if fila else None
+    if f is None:
+        raise HTTPException(404, "Ese archivo no se ha publicado")
+    return entregar(f)
 
 
 @app.exception_handler(HTTPException)
