@@ -1,0 +1,20 @@
+/* Ajustes del panel sobre marca.css (copia de agneex-producto.css, registro Producto) */
+h1, h2 { font-family: Manrope, var(--ap-f-ui); }
+.pn-usuario { margin-top: auto; overflow-wrap: anywhere; }
+.pn-usuario:hover { background: none; }
+.ap-lateral__marca:hover { text-decoration: none; }
+.ap-nav a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pn-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--ap-e-4); align-items: start; }
+.pn-fila { display: flex; gap: var(--ap-e-2); align-items: flex-end; flex-wrap: wrap; }
+.pn-fila .ap-campo { flex: 1 1 170px; }
+.pn-persona { display: flex; align-items: center; gap: var(--ap-e-2); padding: 8px 0; border-bottom: 1px solid var(--ap-borde); font-size: var(--ap-t-3); }
+.pn-persona > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pn-bitacora { max-height: 420px; overflow: auto; }
+.pn-nota { color: var(--ap-texto-2); font-size: var(--ap-t-3); }
+@media (max-width: 960px) {
+  .ap-armazon { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .ap-lateral { position: static; width: auto; height: auto; transform: none; visibility: visible; flex-flow: row wrap; align-items: center; }
+  .ap-lateral__marca { border: 0; padding: 4px; }
+  .ap-nav { display: none; }
+  .pn-usuario { margin: 0 0 0 auto; }
+}

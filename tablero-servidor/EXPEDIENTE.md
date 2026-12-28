@@ -1,6 +1,6 @@
 # Expediente por cliente en el servidor: diseño
 
-**Estado: propuesta, sin construir.** Se construye y se prueba solo con «Empresa Demo». Para usarlo con un cliente real
+**Estado: etapas 1 y 2 construidas y probadas en local, sin desplegar; las demás, pendientes.** Se construye y se prueba solo con «Empresa Demo». Para usarlo con un cliente real
 hay que cumplir antes las condiciones de la última sección.
 
 El servidor guarda el avance y el registro de cada cliente. El plugin sigue generando los documentos en el equipo del
@@ -44,7 +44,8 @@ La cuenta de Microsoft de Agneex dice **quién es** la persona. La base del serv
 | **Administrador** | Lee todos | No | No | Sí |
 | **Lectura** (solo clientes asignados) | Lee | No | No | No |
 
-- Los roles se definen en Entra como *app roles* y se asignan persona por persona. Asignar grupos exige licencia P1.
+- Mientras llega Entra (etapa 3), el perfil de cada cuenta está en `TABLERO_ROLES`, en el `.env` del servidor.
+- Los roles se definirán en Entra como *app roles* y se asignan persona por persona. Asignar grupos exige licencia P1.
 - Sin rol asignado no se entra, aunque la cuenta sea de Agneex.
 - Los permisos se comprueban en el servidor, en una sola función, con una tabla «rol × clase × acción». Cambiar un perfil
   es cambiar esa tabla.
@@ -55,10 +56,11 @@ La cuenta de Microsoft de Agneex dice **quién es** la persona. La base del serv
 
 | Tabla | Contenido |
 |---|---|
-| `programas` (existe) | Se agregan `nombre`, `estado` (abierto, cerrado, borrado), `cerrado` |
+| `programas` (existe) | Se agrega `nombre`; en la etapa 4, `estado` (abierto, cerrado, borrado) y `cerrado` |
 | `miembros` | Programa, persona, rol en el programa, quién lo asignó, fecha. Reemplaza al dueño único |
-| `documentos` (existe) | Se agregan `clase`, `vence`; `datos` va cifrado si es restringido |
-| `archivos` (existe) | Se agregan `clase`, `vence`, `sha256`, `ruta_publicada`, `version` |
+| `documentos` (existe) | Etapa 4: `vence`, y `datos` cifrado si es restringido. La clase se deduce de la ruta |
+| `archivos` (existe) | Etapa 4: `vence`, `sha256` |
+| `publicados` | Ruta publicada de cada PDF y su archivo |
 | `bitacora` | Fecha, persona, acción, programa y ruta. Nunca el contenido. La aplicación solo agrega filas |
 | `borrados` | Qué se borró, cuándo y por qué regla, sin el dato |
 | `llaves` | Huella de la llave temporal de los scripts, persona, programa, vencimiento |
@@ -81,7 +83,8 @@ Para los scripts (`publicar.sh`, `jornada.py`), que no pueden usar la ventana de
 
 ## 5. Qué hay que resolver primero
 
-Lo encontrado al contrastar el diseño con el servidor y con el plugin 0.21.1:
+Lo encontrado al contrastar el diseño con el servidor y con el plugin 0.21.1. Las tres primeras filas quedaron resueltas en las
+etapas 1 y 2.
 
 | Hallazgo | Consecuencia | Solución |
 |---|---|---|
@@ -92,15 +95,15 @@ Lo encontrado al contrastar el diseño con el servidor y con el plugin 0.21.1:
 | Esa huella (`ficha_sha256`) va al repositorio git del cliente | Quien conozca los demás datos puede **deducir la cédula** probando números | Cambio en el plugin: sacar la cédula de la huella |
 | Si se borran los participantes, la página los reconstruye desde `programa/respuesta.participantes` | El borrado no sirve si queda esa copia | Borrar los dos a la vez y dejar `editada: true` |
 | Al guardar el formulario, la página reescribe `formulario/areas` | Después del borrado, los totales quedarían en cero | Dejar ambos documentos de solo lectura tras el borrado |
-| Todas las páginas comparten dirección con la API | Una página de un cliente podría pedir datos de otro con la sesión de quien la abre | Panel en otro nombre de dominio, y CSP que limite cada página a la API de su programa |
+| Todas las páginas comparten dirección con la API | Una página de un cliente podría pedir datos de otro con la sesión de quien la abre | Panel en otro nombre de dominio, y CSP que limite cada página a la API de su programa. **La CSP ya está; sin el otro dominio, una página maliciosa aún podría saltársela abriendo otra ventana.** Solo los consultores suben páginas |
 | `deploy.sh` guarda los últimos 14 respaldos, sin cifrar y sin importar su antigüedad | Un dato borrado puede seguir allí meses | Cifrarlos, borrarlos a los 14 días y repetir los borrados después de restaurar |
 
 ## 6. Etapas
 
 Cada una termina en un PR con sus pruebas.
 
-1. **Completar lo que falla hoy.** Abrir pruebas y PDF, corregir `leer_col`. No depende de ninguna decisión.
-2. **Clientes, equipo y permisos.** Migraciones, `miembros`, tabla de permisos, bitácora y panel «Nuevo cliente».
+1. ✔ **Completar lo que falla hoy.** Abrir pruebas y PDF, corregir `leer_col`. No depende de ninguna decisión.
+2. ✔ **Clientes, equipo y permisos.** Migraciones, `miembros`, tabla de permisos, bitácora y panel «Nuevo cliente».
    Se prueba con usuarios ficticios.
 3. **Entrada con Microsoft.** HTTPS, oauth2-proxy con Entra, roles y llaves para los scripts.
 4. **Reducción de datos.** Clases, cifrado, vencimientos, cierre, y respaldos cifrados con caducidad.
