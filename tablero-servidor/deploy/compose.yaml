@@ -9,6 +9,7 @@ services:
     environment:
       AUTH_MODE: header          # nunca "dev" en el servidor
       DATA_DIR: /data/archivos
+      PREFIJO: /tablero          # la ruta que quita el proxy (handle_path)
     volumes:
       - archivos:/data/archivos
     depends_on:

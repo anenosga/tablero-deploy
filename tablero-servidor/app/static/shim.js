@@ -46,22 +46,38 @@
   }
   function refrescar() { oyentes.forEach(function (o) { o.ciclo(); }); }
 
+  /* Quién puede leer y escribir lo decide el servidor. Aquí se avisa, y no se piden los datos de personas que el perfil
+     no muestra: así en la bitácora «negado» queda solo para intentos de verdad. */
+  var permisos = pedir('GET', BASE + 'permisos').catch(function () { return { escribe: false, personas: false, sinRespuesta: true }; });
+  var DE_PERSONAS = /^programa\/(ficha|respuesta|formulario)$/;
+  var TAPADO = { docs: [{ id: 'gerencia', data: { nombre: 'Reservado', cargo: 'Reservado', correo: 'reservado@example.invalid' } }] };
+  function oculto(si) { return permisos.then(function (p) { return si && !p.personas && !p.sinRespuesta; }); }
+
   var db = {
     doc: function (ruta) {
       var url = BASE + 'doc/' + ruta;
+      /* Lo que el perfil no deja ver llega como si no existiera: así la página sigue mostrando lo demás. */
+      function leer() {
+        var nada = { exists: false, id: ruta.split('/').pop(), data: null };
+        return oculto(DE_PERSONAS.test(ruta)).then(function (si) {
+          return si ? nada : pedir('GET', url).catch(function (e) { if (e.code === 'reservado') return nada; throw e; });
+        });
+      }
       return {
         id: ruta.split('/').pop(),
-        get: function () { return pedir('GET', url).then(instantaneaDoc); },
+        get: function () { return leer().then(instantaneaDoc); },
         set: function (datos) { return pedir('PUT', url, datos).then(function (r) { refrescar(); return r; }); },
         remove: function () { return pedir('DELETE', url).then(function (r) { refrescar(); return r; }); },
-        onSnapshot: function (cb, err) { return escuchar(function () { return pedir('GET', url); }, instantaneaDoc, cb, err); }
+        onSnapshot: function (cb, err) { return escuchar(leer, instantaneaDoc, cb, err); }
       };
     },
     collection: function (nombre) {
       var url = BASE + 'col/' + nombre;
+      /* Sin contactos, la página abriría la ficha para llenarla en vez del calendario: se le da uno tapado. */
+      function leer() { return oculto(nombre === 'contactos').then(function (si) { return si ? TAPADO : pedir('GET', url); }); }
       return {
-        get: function () { return pedir('GET', url).then(instantaneaCol); },
-        onSnapshot: function (cb, err) { return escuchar(function () { return pedir('GET', url); }, instantaneaCol, cb, err); }
+        get: function () { return leer().then(instantaneaCol); },
+        onSnapshot: function (cb, err) { return escuchar(leer, instantaneaCol, cb, err); }
       };
     }
   };
@@ -92,8 +108,18 @@
     }
   };
 
-  /* El servidor ya impide escribir a quien no es dueño; la página solo pregunta. */
-  var user = { can: function () { return Promise.resolve(true); } };
+  var user = { can: function () { return permisos.then(function (p) { return p.escribe; }); } };
+  permisos.then(function (p) {
+    if (p.escribe || p.sinRespuesta) return;
+    function poner() {
+      var d = document.createElement('div');
+      d.setAttribute('role', 'note');
+      d.style.cssText = 'background:#FBF1E3;color:#8A4F0F;padding:10px 16px;font:15px/1.4 system-ui,sans-serif;text-align:center';
+      d.textContent = 'Solo lectura: lo que marque no se guarda.' + (p.personas ? '' : ' Su perfil no muestra contactos, participantes ni la ficha; esos campos se ven vacíos o como «Reservado».');
+      document.body.insertBefore(d, document.body.firstChild);
+    }
+    if (document.body) poner(); else document.addEventListener('DOMContentLoaded', poner);
+  });
 
   /* Sin conector de Microsoft 365: la página cae al «Excel descargado». */
   window.claude = window.claude || {};

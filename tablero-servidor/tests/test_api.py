@@ -1,9 +1,3 @@
-import os
-import tempfile
-
-d = tempfile.mkdtemp()
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{d}/t.db")  # en CI llega la de Postgres
-os.environ["DATA_DIR"] = f"{d}/archivos"
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -11,10 +5,12 @@ from app.main import app
 c = TestClient(app)
 ENR = {"X-Forwarded-User": "usuario@ejemplo.test"}
 OTRO = {"X-Forwarded-User": "otra@ejemplo.test"}
+JEFA = {"X-Forwarded-User": "jefa@ejemplo.test"}
 HTML = "<html><body><script>var x=1</script></body></html>"
 
 
 def publicar(h=ENR, prog="demo-co"):
+    c.post("/api/clientes", json={"nombre": "Demo", "codigo": prog, "consultor": "usuario@ejemplo.test"}, headers=JEFA)
     return c.put(f"/api/p/{prog}/pagina/tablero", content=HTML, headers=h)
 
 
@@ -32,7 +28,7 @@ def test_publicar_y_ver_inyecta_shim():
     assert c.get("/p/demo-co/taller/", headers=ENR).status_code == 404  # no publicado
 
 
-def test_solo_el_dueno():
+def test_solo_el_equipo():
     publicar()
     for m, u in (("get", "/p/demo-co/"), ("get", "/api/p/demo-co/doc/estado/a"),
                  ("get", "/api/p/demo-co/col/estado")):
