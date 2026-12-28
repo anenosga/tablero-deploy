@@ -116,6 +116,8 @@ case "$ACCION" in
     [[ -n "$ACTUAL" ]] || { echo "No hay versión desplegada registrada." >&2; exit 1; }
     respaldar "antes-de-restaurar"
     compose "$ACTUAL" stop tablero
+    # se vacía antes: si no, las tablas más nuevas que el respaldo quedarían mezcladas con las viejas
+    docker compose -f compose.yaml exec -T db psql -q -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
     docker compose -f compose.yaml exec -T db pg_restore -U "$DB_USER" -d "$DB_NAME" --clean --if-exists --no-owner < "$ARG"
     compose "$ACTUAL" up -d tablero
     salud && echo "Restaurado y sano." ;;

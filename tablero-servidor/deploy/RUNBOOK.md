@@ -10,6 +10,14 @@ Todo se hace en el servidor, por VPN, con el usuario de despliegue (sin `sudo`).
        printf "DB_USER=tablero\nDB_PASSWORD=%s\nDB_NAME=tablero\nDATABASE_URL=postgresql+psycopg://tablero:%s@db:5432/tablero\n" "$PW" "$PW" > .env
        chmod 600 .env
 
+   Agregar también el perfil de cada cuenta. La cuenta es el usuario del proxy (hoy, el de basicauth); perfiles en `LEEME.md`:
+
+       TABLERO_ROLES=ana=administrador+consultor,luis=gerencia
+
+   Sin `TABLERO_ROLES`, el servidor no arranca. Un cambio en `.env` se aplica recreando el contenedor:
+
+       TABLERO_IMAGEN=$(cat actual.digest) docker compose -f compose.yaml up -d tablero
+
 3. Entrar a GHCR con la cuenta de máquina (PAT *classic* solo con `read:packages`; el token se escribe en el prompt):
 
        docker login ghcr.io -u CUENTA_DE_MAQUINA --password-stdin
@@ -29,8 +37,17 @@ Todo se hace en el servidor, por VPN, con el usuario de despliegue (sin `sudo`).
    El script respalda la base, descarga la imagen, la levanta y espera a que esté sana. Si no lo está, vuelve solo a la anterior.
 4. Verificar: `./deploy.sh estado` y abrir la página.
 
+### Al pasar de la 0.1 a la versión con clientes y permisos
+Antes de `desplegar`, en el servidor:
+1. Copiar de nuevo `compose.yaml` (trae `PREFIJO`) y `deploy.sh` (corrige la restauración).
+2. Agregar `TABLERO_ROLES` a `.env`, con el usuario que hoy entra al tablero como `administrador+consultor`.
+
+Si falta algo, el servidor nuevo no arranca y `deploy.sh` vuelve solo a la versión anterior. La base se actualiza al arrancar y
+quien era dueño de un programa queda como su consultor. El panel está en `http://<servidor>/tablero/`, con la barra final.
+
 ## Revertir
 `./deploy.sh rollback` vuelve a la imagen anterior. **No toca la base de datos.**
+En la 0.1 no hay perfiles: solo entra el consultor más antiguo de cada cliente, y con acceso a todo.
 Si la versión nueva cambió el esquema de forma incompatible, además hay que restaurar (abajo). Regla: cada versión solo debe
 añadir columnas o tablas, nunca quitarlas, hasta una versión posterior.
 

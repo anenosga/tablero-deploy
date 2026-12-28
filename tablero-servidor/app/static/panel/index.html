@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clientes · Agneex Activa</title>
+<link rel="icon" href="panel/cubo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="panel/marca.css">
+<link rel="stylesheet" href="panel/panel.css">
+</head>
+<body>
+<div class="ap-armazon">
+  <aside class="ap-lateral">
+    <a class="ap-lateral__marca" href="#"><img src="panel/logo.png" alt="Agneex"><span>Activa</span></a>
+    <nav class="ap-nav" id="nav" aria-label="Clientes"></nav>
+    <div class="ap-usuario pn-usuario"><div><b id="yo-persona"></b><span id="yo-roles"></span></div></div>
+  </aside>
+  <main class="ap-principal"><div class="ap-contenido" id="vista" aria-live="polite"><p>Cargando…</p></div></main>
+</div>
+
+<dialog class="ap-dialogo" id="d-nuevo" aria-labelledby="d-nuevo-t">
+  <form id="f-nuevo" novalidate>
+    <div class="ap-dialogo__cab"><h2 id="d-nuevo-t">Nuevo cliente</h2></div>
+    <div class="ap-dialogo__cuerpo">
+      <div class="ap-campo"><label for="n-nombre">Nombre del cliente</label>
+        <input class="ap-entrada" id="n-nombre" maxlength="120" autocomplete="off"></div>
+      <div class="ap-campo"><label for="n-codigo">Código</label>
+        <input class="ap-entrada ap-mono" id="n-codigo" maxlength="63" autocomplete="off" spellcheck="false" aria-describedby="n-codigo-a">
+        <span class="ap-campo__ayuda" id="n-codigo-a">Minúsculas, números y guiones. Va en la dirección del tablero y no se puede cambiar después.</span></div>
+      <div class="ap-campo"><label for="n-consultor">Consultor</label><select class="ap-select" id="n-consultor"></select></div>
+      <div class="ap-aviso ap-aviso--error" id="n-error" role="alert" hidden></div>
+    </div>
+    <div class="ap-dialogo__pie"><button class="ap-btn" type="button" data-cierra>Cancelar</button>
+      <button class="ap-btn ap-btn--primario" type="submit" id="n-crear">Crear cliente</button></div>
+  </form>
+</dialog>
+
+<dialog class="ap-dialogo" id="d-retirar" aria-labelledby="d-retirar-t">
+  <div class="ap-dialogo__cab"><h2 id="d-retirar-t">Retirar del equipo</h2></div>
+  <div class="ap-dialogo__cuerpo"><p id="r-texto"></p><div class="ap-aviso ap-aviso--error" id="r-error" role="alert" hidden></div></div>
+  <div class="ap-dialogo__pie"><button class="ap-btn" type="button" data-cierra>Cancelar</button>
+    <button class="ap-btn ap-btn--peligro" type="button" id="r-si">Retirar</button></div>
+</dialog>
+
+<div class="ap-toast" id="toast" role="status" hidden><span></span></div>
+<script src="panel/panel.js"></script>
+</body>
+</html>
